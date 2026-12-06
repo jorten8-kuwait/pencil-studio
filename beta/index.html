@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Pencil Studio V3.2</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap brand"><span class="monogram" aria-hidden="true">PS</span><div><b dir="ltr">Pencil Studio</b><small>مرسم البورتريه</small></div><span class="version" dir="ltr">V3.2</span></div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="main-title">
+      <h1 id="main-title">تعلّم رسم البورتريه&nbsp;بالرصاص</h1>
+      <p>اختر صورة لوجه واحد لتحصل على درس من 12 مرحلة. تُعالج الصورة داخل متصفحك.</p>
+      <div class="setup">
+        <label class="file-button">اختيار صورة <input id="photo" type="file" accept="image/*"></label>
+        <button id="generate" class="primary" disabled>إنشاء درس الرسم</button>
+        <label class="level">المستوى
+          <select id="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select>
+        </label>
+      </div>
+      <p id="file-name" class="file-name" hidden></p>
+      <progress id="progress" max="12" value="0" hidden aria-label="تقدّم إنشاء الدرس"></progress>
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+    </section>
+    <section id="lesson" class="lesson" aria-label="درس الرسم" hidden>
+      <div class="workspace">
+        <div class="art">
+          <figure class="sheet"><canvas id="drawing" width="640" height="800" aria-label="رسم المرحلة الحالية"></canvas><figcaption id="current-caption"></figcaption></figure>
+          <figure id="compare-sheet" class="sheet" hidden><canvas id="compare-drawing" width="640" height="800" aria-label="رسم المرحلة السابقة"></canvas><figcaption id="previous-caption"></figcaption></figure>
+        </div>
+        <aside class="instruction">
+          <div class="stage-number" id="stage-number"></div>
+          <h2 id="stage-title"></h2>
+          <p id="stage-text"></p>
+          <dl id="coaching" class="coaching"></dl>
+          <p class="pencil">القلم المقترح <b id="pencil"></b></p>
+          <details id="measurements" hidden><summary>قياسات الصورة</summary><p id="measurement-text"></p></details>
+          <nav class="stage-nav" aria-label="التنقل بين المراحل">
+            <button id="previous">السابق</button><select id="stage-select" aria-label="اختر مرحلة"></select><button id="next" class="primary">التالي</button>
+          </nav>
+          <div class="options">
+            <label><input id="compare" type="checkbox"> قارن بالمرحلة السابقة</label>
+            <label><input id="compare-original" type="checkbox"> قارن بالصورة الأصلية</label>
+            <label><input id="erasures" type="checkbox"> بيّن خطوط المسح</label>
+            <label><input id="additions" type="checkbox"> أبرز الإضافات</label>
+            <label><input id="only-new" type="checkbox"> الإضافات الجديدة فقط</label>
+            <label><input id="stroke-direction" type="checkbox"> اتجاه حركة القلم</label>
+            <label><input id="guides" type="checkbox" checked> خطوط البناء</label>
+          </div>
+          <div class="exports">
+            <button id="save">حفظ PNG</button><button id="print-one">طباعة المرحلة A4</button><button id="print-all">طباعة الدرس كاملًا</button>
+          </div>
+          <details class="reference"><summary>معاينة البورتريه المعزول</summary><canvas id="isolated" width="640" height="800" aria-label="الصورة المعزولة"></canvas></details>
+        </aside>
+      </div>
+      <section class="feature-lab" aria-labelledby="value-heading">
+        <details id="value-panel">
+          <summary id="value-heading">خريطة درجات الرصاص</summary>
+          <p>درجات الأقلام إرشادية، وتتغير بحسب ضغط اليد ونوع الورق. عدّل الحدود لتناسب قراءتك للنور والظل.</p>
+          <div class="feature-columns">
+            <canvas id="value-map" width="640" height="800" aria-label="خريطة الرصاص بمقياس الرسم"></canvas>
+            <div>
+              <div class="value-controls" id="value-controls"></div>
+              <div class="exports">
+                <button id="value-reset">إعادة الدرجات</button>
+                <button id="value-save">حفظ الخريطة PNG</button>
+                <button id="value-print">طباعة الخريطة A4</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+      <section class="feature-lab" aria-labelledby="feature-heading">
+        <h2 id="feature-heading">دروس الملامح المكبّرة</h2>
+        <p>اضغط على الملمح في المعاينة أو اختره من الأزرار.</p><ul id="feature-unavailable" aria-live="polite"></ul>
+        <div class="feature-columns">
+          <div>
+            <canvas id="feature-map" width="640" height="800" aria-label="خريطة الملامح"></canvas>
+            <div id="feature-buttons" class="feature-buttons"></div>
+          </div>
+          <div id="feature-detail">
+            <h3 id="feature-name"></h3>
+            <div class="feature-columns">
+              <figure class="sheet"><canvas id="feature-reference" width="465" height="290" aria-label="مرجع الملمح"></canvas><figcaption>قصّة من الصورة الأصلية</figcaption></figure>
+              <figure class="sheet"><canvas id="feature-result" width="465" height="290" aria-label="رسم الملمح"></canvas><figcaption id="feature-caption"></figcaption></figure>
+            </div>
+            <label class="level">مرحلة الملمح <select id="feature-stage"></select></label>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div id="print-pages" aria-hidden="true"></div>
+</body>
+</html>
