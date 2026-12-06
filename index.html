@@ -1,3 +1,102 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pencil Studio V2</title><style>body{font:17px system-ui;background:#f4f1eb;margin:auto;max-width:800px;padding:16px}section{background:white;padding:16px;margin:12px 0;border-radius:12px}canvas{width:100%;height:auto;display:block}button{background:#222;color:white;border:0;border-radius:8px;padding:12px;margin:5px;font:inherit} @media print{header,#setup,button,article:not(.selected){display:none}article canvas{width:170mm} @page{size:A4;margin:12mm}}</style><header><h1>Pencil Studio V2</h1><p>البناء الهندسي للبورتريه — 12 مرحلة — مجاني محلياً</p></header><section id="setup"><input type="file" id="file" accept="image/*"><p id="status">اختر صورة واضحة أمامية</p><canvas id="ref" width="600" height="750"></canvas><button id="undo">تراجع</button><button id="reset">إعادة تحديد</button><button id="go">إنشاء الدرس</button></section><div id="results"></div><script>
-const $=id=>document.getElementById(id),W=600,H=750,ref=$('ref'),r=ref.getContext('2d'),src=document.createElement('canvas');src.width=W;src.height=H;const s=src.getContext('2d');let pts=[],ready=false;const labels=['أعلى الشعر','الصدغ يسار','الصدغ يمين','الخد يسار','الخد يمين','الفك يسار','الفك يمين','الذقن','منتصف خط الشعر','الحاجب يسار خارجي','الحاجب يسار داخلي','الحاجب يمين داخلي','الحاجب يمين خارجي','العين يسار خارجي','العين يسار داخلي','العين يمين داخلي','العين يمين خارجي','بؤبؤ يسار','بؤبؤ يمين','جناح الأنف يسار','أسفل الأنف','جناح الأنف يمين','زاوية الفم يسار','منتصف الفم','زاوية الفم يمين','الأذن يسار','الأذن يمين','الرقبة يسار عند الياقة','الرقبة يمين عند الياقة','منتصف الياقة'];function show(){r.drawImage(src,0,0);pts.forEach((p,i)=>{r.fillStyle='#b43';r.beginPath();r.arc(...p,4,0,7);r.fill();r.fillText(i+1,p[0]+6,p[1])});$('status').textContent=!ready?'اختر صورة':pts.length===30?'اكتمل التحديد، اضغط إنشاء الدرس':`${pts.length+1}/30 — ${labels[pts.length]} (حسب جهة المشاهد)`} $('file').onchange=()=>{let f=$('file').files[0];if(!f)return;let im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{s.fillStyle='white';s.fillRect(0,0,W,H);let k=Math.min(W/im.width,H/im.height);s.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);pts=[];ready=true;show()};im.onerror=()=>{$('status').textContent='تعذر فتح الصورة، جرب JPEG'};im.src=u};ref.onclick=e=>{if(!ready||pts.length===30)return;let b=ref.getBoundingClientRect();pts.push([(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]);show()};$('undo').onclick=()=>{pts.pop();show()};$('reset').onclick=()=>{pts=[];show()};const titles=['كرة الجمجمة','محاور الرأس','الفك والرقبة','نسب الوجه','الكتل التشريحية','الملامح المبسطة','الخطوط النظيفة','خريطة الظلال','التظليل الأولي','الدرجات المتوسطة','الظلال العميقة','الدراسة النهائية'];$('go').onclick=()=>{if(pts.length!==30){show();return}let p=pts,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],b=mid(p[10],p[11]),e=mid(p[17],p[18]),rx=Math.abs(p[2][0]-p[1][0])/2,cy=(p[0][1]+b[1])/2,cx=(p[1][0]+p[2][0])/2,ry=Math.max(1,(b[1]-p[0][1])*.77),ang=Math.atan2(p[18][1]-p[17][1],p[18][0]-p[17][0]),d=s.getImageData(0,0,W,H).data,gray=(x,y)=>{let i=(y*W+x)*4;return .299*d[i]+.587*d[i+1]+.114*d[i+2]},mask=[0,2,26,4,6,28,29,27,5,3,25,1].map(i=>p[i]);$('results').innerHTML='';for(let n=1;n<=12;n++){let a=document.createElement('article');a.innerHTML=`<section><h2>${n} — ${titles[n-1]}</h2><p>القلم: ${n<5?'2H':n<9?'HB':n<11?'2B':'4B'}</p></section>`;let c=document.createElement('canvas');c.width=W;c.height=H;a.append(c);let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,W,H);function line(q,col='#777',w=1){g.beginPath();q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.strokeStyle=col;g.lineWidth=w;g.stroke()}function oval(x,y,rx,ry){g.beginPath();g.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),ang,0,7);g.strokeStyle='#999';g.stroke()}function guide(q){line([[q[0]-rx,q[1]-rx*Math.tan(ang)],[q[0]+rx,q[1]+rx*Math.tan(ang)]],'#aaa')}if(n<=5){oval(cx,cy,rx,ry);if(n>=2){line([p[8],b,p[20],p[7]],'#aaa');guide(b)}}if(n>=3){line([p[1],p[3],p[5],p[7],p[6],p[4],p[2]]);line([p[5],p[27],p[29],p[28],p[6]])}if(n>=4&&n<=6)[p[8],e,p[20],p[23]].forEach(guide);if(n===5){line([p[9],p[13],p[3],p[19],p[22],p[7],p[24],p[21],p[4],p[16],p[12]],'#aaa');line([p[10],p[19],p[20],p[21],p[11]])}if(n>=6){for(let [i,j,k] of [[13,14,17],[15,16,18]]){let m=mid(p[i],p[j]),w=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);g.beginPath();g.moveTo(...p[i]);g.quadraticCurveTo(m[0],m[1]-w*.25,...p[j]);g.quadraticCurveTo(m[0],m[1]+w*.18,...p[i]);g.stroke();if(n>=7)oval(...p[k],w*.14,w*.14)}line([p[9],p[10]]);line([p[11],p[12]]);line([p[10],p[19],p[20],p[21],p[11]]);line([p[22],p[23],p[24]]);line([p[1],p[0],p[2]]);line([p[1],p[25],p[3]]);line([p[2],p[26],p[4]])}if(n>=7){g.save();g.beginPath();mask.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.clip();let step=n<10?7:4;for(let y=4;y<H-8;y+=step)for(let x=4;x<W-8;x+=step){let v=gray(x,y),edge=Math.abs(gray(x+2,y)-gray(x-2,y))+Math.abs(gray(x,y+2)-gray(x,y-2));if(edge>45&&n>=7)line([[x,y],[x+2,y+2]],'#999');if(n===8&&(v<145)!==(gray(x+step,y)<145))line([[x,y],[x+step,y]],'#aaa');if(n>=9&&v<210){let alpha=(210-v)/210*(n===9?.25:n===10?.4:.65);line([[x,y],[x+step,y-step]],`rgba(40,40,40,${alpha})`);if(n>=10&&v<140)line([[x,y],[x+step,y+step]],`rgba(40,40,40,${alpha})`)}}g.restore()}let save=document.createElement('button');save.textContent='حفظ PNG';save.onclick=()=>{let l=document.createElement('a');l.href=c.toDataURL();l.download=`step-${n}.png`;l.click()};let pr=document.createElement('button');pr.textContent='طباعة A4';pr.onclick=()=>{document.querySelectorAll('article').forEach(v=>v.classList.remove('selected'));a.classList.add('selected');print()};a.append(save,pr);$('results').append(a)}};
-</script></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Pencil Studio V3.2</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap brand"><span class="monogram" aria-hidden="true">PS</span><div><b dir="ltr">Pencil Studio</b><small>مرسم البورتريه</small></div><span class="version" dir="ltr">V3.2</span></div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="main-title">
+      <h1 id="main-title">تعلّم رسم البورتريه&nbsp;بالرصاص</h1>
+      <p>اختر صورة لوجه واحد لتحصل على درس من 12 مرحلة. تُعالج الصورة داخل متصفحك.</p>
+      <div class="setup">
+        <label class="file-button">اختيار صورة <input id="photo" type="file" accept="image/*"></label>
+        <button id="generate" class="primary" disabled>إنشاء درس الرسم</button>
+        <label class="level">المستوى
+          <select id="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select>
+        </label>
+      </div>
+      <p id="file-name" class="file-name" hidden></p>
+      <progress id="progress" max="12" value="0" hidden aria-label="تقدّم إنشاء الدرس"></progress>
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+    </section>
+    <section id="lesson" class="lesson" aria-label="درس الرسم" hidden>
+      <div class="workspace">
+        <div class="art">
+          <figure class="sheet"><canvas id="drawing" width="640" height="800" aria-label="رسم المرحلة الحالية"></canvas><figcaption id="current-caption"></figcaption></figure>
+          <figure id="compare-sheet" class="sheet" hidden><canvas id="compare-drawing" width="640" height="800" aria-label="رسم المرحلة السابقة"></canvas><figcaption id="previous-caption"></figcaption></figure>
+        </div>
+        <aside class="instruction">
+          <div class="stage-number" id="stage-number"></div>
+          <h2 id="stage-title"></h2>
+          <p id="stage-text"></p>
+          <dl id="coaching" class="coaching"></dl>
+          <p class="pencil">القلم المقترح <b id="pencil"></b></p>
+          <details id="measurements" hidden><summary>قياسات الصورة</summary><p id="measurement-text"></p></details>
+          <nav class="stage-nav" aria-label="التنقل بين المراحل">
+            <button id="previous">السابق</button><select id="stage-select" aria-label="اختر مرحلة"></select><button id="next" class="primary">التالي</button>
+          </nav>
+          <div class="options">
+            <label><input id="compare" type="checkbox"> قارن بالمرحلة السابقة</label>
+            <label><input id="compare-original" type="checkbox"> قارن بالصورة الأصلية</label>
+            <label><input id="erasures" type="checkbox"> بيّن خطوط المسح</label>
+            <label><input id="additions" type="checkbox"> أبرز الإضافات</label>
+            <label><input id="only-new" type="checkbox"> الإضافات الجديدة فقط</label>
+            <label><input id="stroke-direction" type="checkbox"> اتجاه حركة القلم</label>
+            <label><input id="guides" type="checkbox" checked> خطوط البناء</label>
+          </div>
+          <div class="exports">
+            <button id="save">حفظ PNG</button><button id="print-one">طباعة المرحلة A4</button><button id="print-all">طباعة الدرس كاملًا</button>
+          </div>
+          <details class="reference"><summary>معاينة البورتريه المعزول</summary><canvas id="isolated" width="640" height="800" aria-label="الصورة المعزولة"></canvas></details>
+        </aside>
+      </div>
+      <section class="feature-lab" aria-labelledby="value-heading">
+        <details id="value-panel">
+          <summary id="value-heading">خريطة درجات الرصاص</summary>
+          <p>درجات الأقلام إرشادية، وتتغير بحسب ضغط اليد ونوع الورق. عدّل الحدود لتناسب قراءتك للنور والظل.</p>
+          <div class="feature-columns">
+            <canvas id="value-map" width="640" height="800" aria-label="خريطة الرصاص بمقياس الرسم"></canvas>
+            <div>
+              <div class="value-controls" id="value-controls"></div>
+              <div class="exports">
+                <button id="value-reset">إعادة الدرجات</button>
+                <button id="value-save">حفظ الخريطة PNG</button>
+                <button id="value-print">طباعة الخريطة A4</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+      <section class="feature-lab" aria-labelledby="feature-heading">
+        <h2 id="feature-heading">دروس الملامح المكبّرة</h2>
+        <p>اضغط على الملمح في المعاينة أو اختره من الأزرار.</p><ul id="feature-unavailable" aria-live="polite"></ul>
+        <div class="feature-columns">
+          <div>
+            <canvas id="feature-map" width="640" height="800" aria-label="خريطة الملامح"></canvas>
+            <div id="feature-buttons" class="feature-buttons"></div>
+          </div>
+          <div id="feature-detail">
+            <h3 id="feature-name"></h3>
+            <div class="feature-columns">
+              <figure class="sheet"><canvas id="feature-reference" width="465" height="290" aria-label="مرجع الملمح"></canvas><figcaption>قصّة من الصورة الأصلية</figcaption></figure>
+              <figure class="sheet"><canvas id="feature-result" width="465" height="290" aria-label="رسم الملمح"></canvas><figcaption id="feature-caption"></figcaption></figure>
+            </div>
+            <label class="level">مرحلة الملمح <select id="feature-stage"></select></label>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div id="print-pages" aria-hidden="true"></div>
+</body>
+</html>
